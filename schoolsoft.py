@@ -108,11 +108,18 @@ class SchoolSoft:
         return BeautifulSoup(decode_page(r.content), "html.parser")
 
     def get_menus(self) -> list[Menu]:
-        """All lunch-menu posts currently in the news tab, newest first."""
+        """All lunch-menu posts currently in the news tab, newest first.
+
+        Logs in automatically if there's no session yet, and logs in again
+        once if an existing session has expired."""
+        had_session = self.session is not None
         try:
             soup = self._get_news_page()
         except LoginError:
-            # Session may have expired: log in again once.
+            if not had_session:
+                # A fresh login just failed (e.g. wrong password). Don't retry:
+                # repeated failed logins can get the AcadeMedia account locked.
+                raise
             self.login()
             soup = self._get_news_page()
         return parse_menus(soup)
